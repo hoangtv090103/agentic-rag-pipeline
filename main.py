@@ -52,3 +52,10 @@ llm = pipeline(
     model="google/flan-t5-base",
     max_new_tokens=150
 )
+
+def agent_controller(query):
+    q = query.lower()
+    # Instead of sending everything to the database, this controller analyzes the user’s intent
+    if any(word in q for word in ["pdf", "document", "data", "summarize", "information", "find"]):
+        return "search"
+    return "direct"
