@@ -1,4 +1,12 @@
 import os
+
+# Fix: huggingface_hub 0.36+ removed is_offline_mode(); transformers still expects it.
+import huggingface_hub.constants as _hf_constants
+import sys
+if "huggingface_hub" not in sys.modules:
+    import huggingface_hub
+sys.modules["huggingface_hub"].is_offline_mode = lambda: _hf_constants.HF_HUB_OFFLINE
+
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
@@ -39,13 +47,13 @@ db = Chroma(
     collection_name="rag_store",
     embedding_function=embedding_model
 )
-db.add.texts(texts)
+db.add_texts(texts)
 
 retriever = db.as_retriever(search_kwargs={"k": 3})
 
 # Local LLM
 llm = pipeline(
-    "text2text-generation",
+    "text-generation",
     # Flan-T5 is a “seq2seq” model. 
     # It’s great at following instructions like “Summarize this” or “Answer this,” 
     # which makes it ideal for RAG tasks even though it’s smaller.
@@ -59,3 +67,28 @@ def agent_controller(query):
     if any(word in q for word in ["pdf", "document", "data", "summarize", "information", "find"]):
         return "search"
     return "direct"
+
+def rag_answer(query):
+    action = agent_controller(query)
+
+    if action == "search":
+        print(f"🕵️ Agent decided to SEARCH document for: '{query}'")
+        results = retriever.invoke(query)
+        context = "\n".join([r.page_content for r in results])
+        final_prompt = f"Use this context:\n{context}\n\nAnswer:\n{query}"
+    else:
+        print(f"🤖 Agent decided to answer DIRECTLY: '{query}'")
+        final_prompt = query
+
+
+    response = llm(final_prompt)[0]["generated_text"]
+    return response
+
+# Test 1: A document-specific question
+query = input("Enter your question: ")
+print(rag_answer(query))
+
+print("-" * 20)
+
+# Test 2: A general knowledge question
+print(rag_answer("What is an Ideal Resume Format? Explain in 50 words."))  
