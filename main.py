@@ -14,6 +14,18 @@ def load_docs(folder_path):
     
     return docs
 
-docs = load_docs()
+docs = load_docs(input("Enther folder path you wanna RAG: "))
 
 print("PDF Pages Loaded:", len(docs))
+
+# Split PDFs into chunks
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=500,
+    # Notice chunk_overlap=80. 
+    # Instead of just cutting the text, we let the chunks overlap a bit. 
+    # This way, sentences aren’t split in half at the edge of a chunk, so the meaning (or semantic context) is preserved across breaks.
+    chunk_overlap=80
+)
+
+chunks = text_splitter.split_documents(docs)
+print("Chunks Created:", len(chunks))
