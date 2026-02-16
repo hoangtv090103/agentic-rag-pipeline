@@ -29,3 +29,16 @@ text_splitter = RecursiveCharacterTextSplitter(
 
 chunks = text_splitter.split_documents(docs)
 print("Chunks Created:", len(chunks))
+
+# Embeddings
+embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+
+# Save texts int o Chroma vector DB
+texts = [c.page_content for c in chunks]
+db = Chroma(
+    collection_name="rag_store",
+    embedding_function=embedding_model
+)
+db.add.texts(texts)
+
+retriever = db.as_retriever(search_kwargs={"k": 3})
