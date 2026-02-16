@@ -42,3 +42,13 @@ db = Chroma(
 db.add.texts(texts)
 
 retriever = db.as_retriever(search_kwargs={"k": 3})
+
+# Local LLM
+llm = pipeline(
+    "text2text-generation",
+    # Flan-T5 is a “seq2seq” model. 
+    # It’s great at following instructions like “Summarize this” or “Answer this,” 
+    # which makes it ideal for RAG tasks even though it’s smaller.
+    model="google/flan-t5-base",
+    max_new_tokens=150
+)
